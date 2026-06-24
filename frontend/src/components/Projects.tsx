@@ -189,10 +189,19 @@ export const Projects = ({ onModalToggle }: { onModalToggle?: (open: boolean) =>
   // Состояние для активного фото в галерее модального окна
   const [activeGalleryIdx, setActiveGalleryIdx] = useState(0);
 
-  // Сбрасываем выбранный слайд галереи при переключении проекта
+  // Состояние для вертикального медиафайла
+  const [isVerticalMedia, setIsVerticalMedia] = useState(false);
+
+  // Сбрасываем выбранный слайд галереи и ориентацию при переключении проекта
   useEffect(() => {
     setActiveGalleryIdx(0);
+    setIsVerticalMedia(false);
   }, [selectedId]);
+
+  // Сбрасываем ориентацию при переключении слайда
+  useEffect(() => {
+    setIsVerticalMedia(false);
+  }, [activeGalleryIdx]);
 
   useEffect(() => {
     const fetchProjects = async () => {
@@ -386,7 +395,11 @@ export const Projects = ({ onModalToggle }: { onModalToggle?: (open: boolean) =>
                     {currentMedia && (
                       <div className="relative">
                         {/* Эффект Ambient Glow (свечение в тон картинки) */}
-                        <div className="absolute inset-0 -z-10 scale-105 blur-[60px] opacity-35 transition-all duration-700 pointer-events-none select-none overflow-hidden rounded-2xl">
+                        <div className={`absolute inset-0 -z-10 scale-105 blur-[60px] opacity-35 transition-all duration-700 pointer-events-none select-none overflow-hidden rounded-2xl ${
+                          isVerticalMedia 
+                            ? 'max-w-[320px] mx-auto aspect-[9/16] h-[480px] md:h-[560px]' 
+                            : 'w-full aspect-video'
+                        }`}>
                           {currentMedia.type === 'video' ? (
                             <video 
                               src={getMediaUrl(currentMedia.url)} 
@@ -406,7 +419,11 @@ export const Projects = ({ onModalToggle }: { onModalToggle?: (open: boolean) =>
                         </div>
 
                         {/* Основной контейнер плеера */}
-                        <div className="relative rounded-2xl overflow-hidden aspect-video bg-black/50 border border-white/10 shadow-2xl flex items-center justify-center group">
+                        <div className={`relative rounded-2xl overflow-hidden bg-black/50 border border-white/10 shadow-2xl flex items-center justify-center group transition-all duration-500 ease-out ${
+                          isVerticalMedia 
+                            ? 'max-w-[320px] mx-auto aspect-[9/16] h-[480px] md:h-[560px]' 
+                            : 'w-full aspect-video'
+                        }`}>
                           <AnimatePresence mode="wait">
                             <motion.div
                               key={activeGalleryIdx}
@@ -424,13 +441,25 @@ export const Projects = ({ onModalToggle }: { onModalToggle?: (open: boolean) =>
                                   muted 
                                   playsInline 
                                   controls
-                                  className="w-full h-full object-cover" 
+                                  className="w-full h-full object-contain" 
+                                  onLoadedMetadata={(e) => {
+                                    const { videoWidth, videoHeight } = e.currentTarget;
+                                    if (videoHeight > videoWidth) {
+                                      setIsVerticalMedia(true);
+                                    }
+                                  }}
                                 />
                               ) : (
                                 <img 
                                   src={getMediaUrl(currentMedia.url)} 
                                   alt={activeProject.title} 
-                                  className="w-full h-full object-cover" 
+                                  className="w-full h-full object-contain" 
+                                  onLoad={(e) => {
+                                    const { naturalWidth, naturalHeight } = e.currentTarget;
+                                    if (naturalHeight > naturalWidth) {
+                                      setIsVerticalMedia(true);
+                                    }
+                                  }}
                                 />
                               )}
                             </motion.div>
@@ -453,8 +482,8 @@ export const Projects = ({ onModalToggle }: { onModalToggle?: (open: boolean) =>
                             }`}
                           >
                             {media.type === 'video' ? (
-                              <div className="w-full h-full bg-black relative flex items-center justify-center">
-                                <video src={getMediaUrl(media.url)} muted className="w-full h-full object-cover" />
+                              <div className="w-full h-full bg-black/40 relative flex items-center justify-center">
+                                <video src={getMediaUrl(media.url)} muted className="w-full h-full object-contain" />
                                 <div className="absolute inset-0 bg-black/30 flex items-center justify-center">
                                   <div className="w-6 h-6 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center">
                                     <div className="w-0 h-0 border-t-[4px] border-t-transparent border-b-[4px] border-b-transparent border-l-[6px] border-l-white ml-0.5" />
@@ -462,7 +491,7 @@ export const Projects = ({ onModalToggle }: { onModalToggle?: (open: boolean) =>
                                 </div>
                               </div>
                             ) : (
-                              <img src={getMediaUrl(media.url)} alt={`Thumbnail ${idx}`} className="w-full h-full object-cover" />
+                              <img src={getMediaUrl(media.url)} alt={`Thumbnail ${idx}`} className="w-full h-full object-contain bg-black/40" />
                             )}
                           </button>
                         ))}
